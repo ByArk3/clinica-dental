@@ -32,6 +32,7 @@ export interface ResultadoMovimiento {
   alertaGenerada: boolean;
 }
 
+// c_registrarMovimiento — Diagrama de Secuencia 6 y de Colaboración 6: Registrar tratamiento
 export async function registrarMovimiento(tx: Tx, m: Movimiento): Promise<ResultadoMovimiento> {
   // Bloqueo de la fila: dos atenciones simultáneas no pueden leer el mismo saldo
   const [fila] = await tx.$queryRaw<{ id: number }[]>`SELECT id FROM insumos WHERE id = ${m.insumoId} FOR UPDATE`;
@@ -53,7 +54,9 @@ export async function registrarMovimiento(tx: Tx, m: Movimiento): Promise<Result
     motivo = motivo ? `${motivo}. ${obs}` : obs;
   }
 
+  // [Secuencia 6 · 21] update(stockActual) → e_insumo
   await tx.insumo.update({ where: { id: insumo.id }, data: { stockActual: saldo } });
+  // [Secuencia 6 · 22] create(salida) → e_movimientoKardex
   await tx.movimientoKardex.create({
     data: {
       insumoId: insumo.id,
@@ -72,6 +75,7 @@ export async function registrarMovimiento(tx: Tx, m: Movimiento): Promise<Result
   if (saldo.lessThanOrEqualTo(insumo.stockMinimo)) {
     const abierta = await tx.alertaStock.findFirst({ where: { insumoId: insumo.id, revisada: false } });
     if (!abierta) {
+      // [Secuencia 6 · 23] [stock ≤ mínimo] create(alerta) → e_alertaStock
       await tx.alertaStock.create({ data: { insumoId: insumo.id, stockAlGenerar: saldo } });
       alertaGenerada = true;
     }

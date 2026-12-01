@@ -50,6 +50,8 @@ async function crearConFicha(tx: Tx, dto: Omit<PacienteDTO, 'dni'> & { dni?: str
       apoderadoTelefono: dto.apoderadoTelefono || null,
       sexo: dto.sexo,
       usuarioId,
+      // [Secuencia 10 · 11] create(ficha) → e_fichaPaciente
+      // [Secuencia 11 · 12] create(ficha) → e_fichaPaciente
       ficha: { create: { alergias: dto.alergias, antecedentes: dto.antecedentes } },
     },
     select: CONTACTO,
@@ -57,9 +59,12 @@ async function crearConFicha(tx: Tx, dto: Omit<PacienteDTO, 'dni'> & { dni?: str
 }
 
 /** CU-03 Registrar paciente (recepcionista, presencial) */
+// c_registrarPaciente — Diagrama de Secuencia 11 y de Colaboración 11: Registrar paciente – presencial
 export async function registrarPaciente(dto: PacienteDTO) {
+  // [Secuencia 11 · 10] findUnique(dni) → e_paciente
   const existe = await prisma.paciente.findUnique({ where: { dni: dto.dni } });
   if (existe) throw new ErrorNegocio(409, 'DNI_DUPLICADO', MENSAJES.DNI_DUPLICADO);
+  // [Secuencia 11 · 11] crearConFicha(datos) → e_paciente
   return formatear(await prisma.$transaction((tx) => crearConFicha(tx, dto)));
 }
 
@@ -76,20 +81,26 @@ function coincideConFicha(p: { nombres: string; apellidos: string; fechaNacimien
  * Si ya fue registrado en la clínica (mismo DNI, sin cuenta), se vincula la cuenta a ese paciente,
  * pero solo si coinciden nombres, apellidos y fecha de nacimiento (RN-26).
  */
+// c_registrarCuentaPaciente — Diagrama de Secuencia 10 y de Colaboración 10: Registrar paciente – web
 export async function registrarCuentaPaciente(dto: RegistroPacienteDTO) {
   const email = dto.email.toLowerCase();
+  // [Secuencia 10 · 5] findUnique(email) → e_usuario
   if (await prisma.usuario.findUnique({ where: { email } })) {
     throw new ErrorNegocio(409, 'EMAIL_DUPLICADO', MENSAJES.EMAIL_DUPLICADO);
   }
+  // [Secuencia 10 · 6] findUnique(dni) → e_paciente
   const existente = await prisma.paciente.findUnique({ where: { dni: dto.dni } });
   if (existente?.usuarioId) throw new ErrorNegocio(409, 'DNI_DUPLICADO', MENSAJES.DNI_DUPLICADO);
   // RN-26: para vincular la cuenta a una ficha de la clínica, los datos deben coincidir
+  // [Secuencia 10 · 7] [si ya existe] coincideConFicha(paciente, datos)
   if (existente && !coincideConFicha(existente, dto)) {
     throw new ErrorNegocio(409, 'DATOS_NO_COINCIDEN', MENSAJES.DATOS_NO_COINCIDEN);
   }
 
+  // [Secuencia 10 · 8] hashPassword(password)
   const password = await hashPassword(dto.password);
   return prisma.$transaction(async (tx) => {
+    // [Secuencia 10 · 9] create(usuario) → e_usuario
     const usuario = await tx.usuario.create({
       data: { nombres: `${dto.nombres} ${dto.apellidos}`, email, password, rol: 'paciente' },
     });
@@ -99,13 +110,16 @@ export async function registrarCuentaPaciente(dto: RegistroPacienteDTO) {
           data: { usuarioId: usuario.id, email, telefono: dto.telefono },
           select: CONTACTO,
         })
+      // [Secuencia 10 · 10] crearConFicha(datos, usuarioId) → e_paciente
       : await crearConFicha(tx, { ...dto, email }, usuario.id);
     return { usuario, paciente: formatear(paciente) };
   });
 }
 
 /** Buscar paciente por DNI (paso 1 de CU-06 presencial). */
+// c_buscarPorDni — Diagrama de Secuencia 11 y de Colaboración 11: Registrar paciente – presencial
 export async function buscarPorDni(dni: string) {
+  // [Secuencia 11 · 5] findUnique(dni) → e_paciente
   const p = await prisma.paciente.findUnique({ where: { dni }, select: CONTACTO });
   if (!p) throw new ErrorNegocio(404, 'PACIENTE_NO_ENCONTRADO', MENSAJES.PACIENTE_NO_ENCONTRADO);
   return formatear(p);
