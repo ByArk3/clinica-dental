@@ -322,6 +322,20 @@ apellidos, nacimiento y sexo piden **motivo** y quedan en la auditoría con el a
 lo cambia el Administrador (con motivo). En la cita se edita el motivo y, si el adelanto aún no se pagó, el tratamiento
 previsto (el adelanto se recalcula); fecha, hora y odontólogo siguen por «Reprogramar».
 
+## Cambios del 30 de noviembre de 2026: código alineado con los diagramas (CU-03 y CU-11)
+
+Al revisar los diagramas de actividades, colaboración y secuencia de **CU-03 Registrar paciente** y **CU-11 Registrar tratamiento** contra el código, se encontraron dos diferencias en el código y se corrigieron para que coincida con el informe.
+
+| Qué | Antes | Ahora | Por qué sucedió |
+|---|---|---|---|
+| **RN-26: vincular la cuenta web a una ficha existente** | `registrarCuentaPaciente` vinculaba la cuenta a un paciente ya registrado en la clínica **solo por el DNI**. | Nueva función `coincideConFicha()` (`backend/src/services/paciente.service.ts`): nombres, apellidos y fecha de nacimiento deben coincidir con la ficha (sin importar tildes, mayúsculas ni espacios de más). Si no coinciden: **409 `DATOS_NO_COINCIDEN`** y no se crea la cuenta. | La regla RN-26 se escribió en el informe, pero al implementar el registro web solo se programó la búsqueda por DNI. Así, alguien que conociera el DNI de otra persona podía quedarse con su ficha. |
+| **Mensaje «Required» en inglés** | En «Crear cuenta», al enviar el formulario vacío, varios campos decían «Required». | `z.setErrorMap` en `shared/src/index.ts`: un campo obligatorio vacío dice **«Campo obligatorio»**. | Zod responde en inglés cuando un campo llega sin valor (`undefined`) y no tiene mensaje propio; solo se habían puesto mensajes para formatos inválidos. |
+
+- **Mensaje nuevo** en `MENSAJES` (shared): `DATOS_NO_COINCIDEN` → «Sus nombres, apellidos o fecha de nacimiento no coinciden con los registrados en la clínica. Acérquese a la clínica para vincular su cuenta.»
+- **Pruebas** (`backend/tests/paciente.test.ts`): vinculación con datos coincidentes (aunque se escriban sin tildes) y rechazo cuando no coinciden.
+- **Sin migraciones**: no cambia la base de datos.
+- **Diagramas**: en el informe se rehicieron los del CU-11 (antes nombraban el menú «Mis citas del día» y métodos que no existen, como `obtenerFicha` o `agregarAtencion`) y se agregaron los del CU-03. Cada control `c_` lleva el nombre del método del servicio: `c_registrarCuentaPaciente`, `c_registrarPaciente`, `c_buscarPorDni`, `c_citasDelOdontologo`, `c_registrarAtencion`, `c_registrarMovimiento`.
+
 ## Cambios recientes (7 y 8 de noviembre de 2026)
 
 Resumen de todo lo agregado en las últimas 24 horas (commits `a7d987b` a `34bbf38`), para quien continúe el código o el informe.
