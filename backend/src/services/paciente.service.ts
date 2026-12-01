@@ -63,13 +63,16 @@ export async function registrarPaciente(dto: PacienteDTO) {
   return formatear(await prisma.$transaction((tx) => crearConFicha(tx, dto)));
 }
 
+/** Compara nombres sin tildes, mayúsculas ni orden de palabras («JUANA ROSALES MENDOZA» = «Juana / Rosales Mendoza»).
+ * La usan RN-26 (vincular la cuenta web) y completar el DNI (comparar con RENIEC). */
+const mismasPalabras = (a: string, b: string) => normalizar(a).split(/\s+/).filter(Boolean).sort().join(' ') === normalizar(b).split(/\s+/).filter(Boolean).sort().join(' ');
+
 /**
  * RN-26: nombres, apellidos y fecha de nacimiento del registro web iguales a los de la ficha de la clínica
  * (sin distinguir mayúsculas, tildes ni el orden de las palabras).
  */
 function coincideConFicha(paciente: { nombres: string; apellidos: string; fechaNacimiento: Date }, dto: { nombres: string; apellidos: string; fechaNacimiento: string }) {
-  const igual = (a: string, b: string) => normalizar(a).split(/\s+/).filter(Boolean).sort().join(' ') === normalizar(b).split(/\s+/).filter(Boolean).sort().join(' ');
-  return igual(paciente.nombres, dto.nombres) && igual(paciente.apellidos, dto.apellidos) && dateAFecha(paciente.fechaNacimiento) === dto.fechaNacimiento;
+  return mismasPalabras(paciente.nombres, dto.nombres) && mismasPalabras(paciente.apellidos, dto.apellidos) && dateAFecha(paciente.fechaNacimiento) === dto.fechaNacimiento;
 }
 
 /**
@@ -251,8 +254,6 @@ export async function editarPaciente(id: number, dto: EditarPacienteDTO, usuario
   });
 }
 
-/** Compara nombres sin tildes, mayúsculas ni orden de palabras («JUANA ROSALES MENDOZA» = «Juana / Rosales Mendoza»). */
-const mismasPalabras = (a: string, b: string) => normalizar(a).split(/\s+/).sort().join(' ') === normalizar(b).split(/\s+/).sort().join(' ');
 
 /**
  * Completar DNI (recepcionista, si estaba pendiente) o cambiarlo (solo Administrador, con motivo).
