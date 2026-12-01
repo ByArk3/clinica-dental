@@ -143,7 +143,7 @@ Sin `SMTP_HOST`, los correos (recuperación de contraseña) no se envían: solo 
 | Descuentos (P3) y monto del adelanto (P6) gestionados por el Administrador | `admin.test.ts` |
 | CU-38 Panel de control · CU-39 Reporte de ingresos · CU-40 Reporte de inventario (rango de fechas, exportación CSV para Excel) | `reporte.test.ts`, `Iteracion4.test.tsx` |
 
-Total: **342 pruebas de API + 127 de interfaz** (al commit de esta revisión). Los 40 casos de uso del brief, los CU-41 a CU-57 del informe v17 y los CU-58 y CU-59 están implementados.
+Total: **345 pruebas de API + 127 de interfaz** (al commit de esta revisión). Los 40 casos de uso del brief, los CU-41 a CU-57 del informe v17 y los CU-58 y CU-59 están implementados.
 
 **Tareas programadas** (`backend/src/jobs`, node-cron, hora de Lima; se activan con `JOBS_ENABLED=true`):
 - **Cada 5 min:** libera las reservas cuyo adelanto no se pagó ni reportó en 1 hora (RN-04; también las citas antiguas
@@ -441,6 +441,11 @@ Resumen de todo lo agregado en las últimas 24 horas (commits `a7d987b` a `34bbf
   09:00–12:30, Dra. Díaz y Dra. Benites 14:00–15:30; 28 citas, 30 pacientes distintos, algunos por la web y otros con «DNI
   pendiente»). Funciona si la demo se carga antes o ese mismo día. Los insumos con stock bajo son de poco uso, para que ese día
   no falten guantes, resina ni anestesia.
+- **RN-26 (01/12, para que el código cuadre con los diagramas de CU-03 web):** al crear la cuenta web con un DNI que ya tiene
+  ficha en la clínica, `coincideConFicha` exige que nombres, apellidos y fecha de nacimiento coincidan (sin distinguir
+  mayúsculas, tildes ni orden de palabras); si no, «Acérquese a la clínica para vincular su cuenta» y no se crea la cuenta.
+  Los diagramas `docs/diagramas/componentes.puml` y `despliegue.puml` se actualizaron con el código actual (servicio de
+  pacientes, PDF, límite de solicitudes, tareas programadas, healthchecks).
 
 ### Pendientes
 - No hay pendientes anotados. Descartado por ahora: límite de intentos en el registro web (ver «Riesgos conocidos»).

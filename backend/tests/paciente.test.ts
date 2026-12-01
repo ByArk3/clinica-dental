@@ -52,10 +52,10 @@ describe('CU-03 Registrar paciente', () => {
     expect(usuario.password).not.toBe('MiClave2026'); // RNF05: guardada con bcrypt
   });
 
-  it('registro web de un paciente ya atendido en la clínica: se vincula a su DNI existente', async () => {
+  it('registro web de un paciente ya atendido en la clínica: se vincula a su DNI existente (RN-26: los datos coinciden)', async () => {
     const r = await request(app)
       .post('/api/auth/registro-paciente')
-      .send({ ...nuevo, dni: '70112233', email: 'lucia@correo.local', password: 'MiClave2026' });
+      .send({ ...nuevo, dni: '70112233', nombres: 'LUCIA', apellidos: 'torres vega', fechaNacimiento: '1985-09-30', email: 'lucia@correo.local', password: 'MiClave2026' });
     expect(r.status).toBe(201);
     const lucia = await prisma.paciente.findUniqueOrThrow({ where: { dni: '70112233' } });
     expect(r.body.pacienteId).toBe(lucia.id);

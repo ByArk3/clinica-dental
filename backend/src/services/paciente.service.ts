@@ -64,6 +64,15 @@ export async function registrarPaciente(dto: PacienteDTO) {
 }
 
 /**
+ * RN-26: nombres, apellidos y fecha de nacimiento del registro web iguales a los de la ficha de la clínica
+ * (sin distinguir mayúsculas, tildes ni el orden de las palabras).
+ */
+function coincideConFicha(paciente: { nombres: string; apellidos: string; fechaNacimiento: Date }, dto: { nombres: string; apellidos: string; fechaNacimiento: string }) {
+  const igual = (a: string, b: string) => normalizar(a).split(/\s+/).filter(Boolean).sort().join(' ') === normalizar(b).split(/\s+/).filter(Boolean).sort().join(' ');
+  return igual(paciente.nombres, dto.nombres) && igual(paciente.apellidos, dto.apellidos) && dateAFecha(paciente.fechaNacimiento) === dto.fechaNacimiento;
+}
+
+/**
  * CU-03 Registro web: el paciente crea su cuenta.
  * Si ya fue registrado en la clínica (mismo DNI, sin cuenta), se vincula la cuenta a ese paciente.
  */
@@ -74,6 +83,8 @@ export async function registrarCuentaPaciente(dto: RegistroPacienteDTO) {
   }
   const existente = await prisma.paciente.findUnique({ where: { dni: dto.dni } });
   if (existente?.usuarioId) throw new ErrorNegocio(409, 'DNI_DUPLICADO', MENSAJES.DNI_DUPLICADO);
+  // RN-26: solo se vincula a la ficha que ya tenía en la clínica si los datos coinciden
+  if (existente && !coincideConFicha(existente, dto)) throw new ErrorNegocio(409, 'CUENTA_NO_COINCIDE', MENSAJES.CUENTA_NO_COINCIDE);
 
   const password = await hashPassword(dto.password);
   return prisma.$transaction(async (tx) => {

@@ -1,35 +1,38 @@
 @startuml componentes
 ' 4.1 Diagrama de componentes — Sistema de gestión de la clínica dental
-' Hecho a partir del código del repositorio (frontend/src, shared/src, backend/src)
+' Hecho a partir del código del repositorio (frontend/src, shared/src, backend/src). Actualizado al 01/12/2026.
 skinparam componentStyle uml2
 left to right direction
 
 package "Navegador (frontend · React + Vite + Bootstrap)" {
-  [Páginas por rol\n(Paciente, Recepcionista,\nOdontólogo, Administrador)] as Paginas
+  [Páginas por rol\nPaciente: ReservaWeb, MisCitas, MiPerfil\nRecepcionista: NuevaCita, BuscarCita, Agenda, Caja\nOdontólogo: Citas del día, Registrar / Editar atención,\nHistorial clínico\nAdministrador: Panel, Tarifario, Insumos, Alertas,\nPedidos, Proveedores, Usuarios, Reportes,\nAuditoría, Configuración\nPúblicas: Login, Registro, Recuperar, ConfirmarCita] as Paginas
   [Rutas y menú por rol\n(routes.tsx, MenuPorRol)] as Rutas
   [Sesión (auth.tsx)] as Sesion
-  [Cliente HTTP (api/cliente.ts)] as Cliente
-  [Componentes comunes\n(Interaccion, ModalAnular,\nPanelPagoAdelanto, BotonTema)] as Comunes
+  [Cliente HTTP (api/cliente.ts,\napi/recursos.ts)] as Cliente
+  [Componentes comunes\n(Interaccion: ConfirmarSiNo, AvisoFlotante,\nCampoDigitos; FormPaciente, FormReserva,\nModalEditarDatos, PiezaDental,\nInsumosAtencion, PanelAtencion,\nPanelPagoAdelanto, ModalAnular, BotonTema)] as Comunes
 }
 
 package "Compartido (@clinica/shared)" {
-  [Esquemas Zod y MENSAJES] as Shared
+  [Esquemas Zod, MENSAJES y reglas comunes\n(fechas, texto libre, celular, piezas FDI)] as Shared
 }
 
 package "Servidor (backend · Node + Express + Prisma)" {
   [Rutas /api\n(routes/index.ts)] as RutasApi
-  [Middlewares\n(requireAuth, requireRol)] as Mw
+  [Middlewares\n(requireAuth, requireRol,\nmanejador de errores)] as Mw
+  [Límite de solicitudes\n(lib/limite.ts)] as Limite
   [Controladores\nauth · paciente · cita · atencion\ncaja · inventario · admin] as Ctrl
   package "Servicios (reglas de negocio)" {
+    [Pacientes\n(paciente: registro con y sin DNI,\nbúsqueda por nombre, CU-58)] as SPac
     [Citas y agenda\n(cita, disponibilidad, agenda,\nconfirmacion, odontologo)] as SCitas
     [Atención e historial\n(atencion, historial)] as SAten
     [Caja y pagos\n(caja, pago, saldo, precio, descuento)] as SCaja
     [Inventario y compras\n(insumo, stock, pedido,\nproveedor, tratamiento)] as SInv
     [Usuarios y seguridad\n(auth, usuario, auditoria)] as SSeg
     [Reportes] as SRep
-    [Consulta RENIEC / SUNAT] as SReniec
+    [Consulta RENIEC / SUNAT\n(reniec)] as SReniec
   }
-  [Tareas programadas\n(node-cron: cada 5 min y diaria)] as Jobs
+  [Tareas programadas (node-cron)\ncada 5 min: libera reservas sin adelanto,\nrecordatorio 48 h · diaria 07:10: saldo a favor] as Jobs
+  [PDF\n(lib/pdf.ts: comprobante,\nlib/pdf-pedido.ts: pedido)] as Pdf
   [Correo (lib/correo.ts)] as Correo
   [Prisma Client] as Prisma
 }
@@ -48,6 +51,8 @@ Cliente --> RutasApi : HTTP /api (JSON + cookie de sesión)
 RutasApi --> Mw
 Mw --> Ctrl
 Ctrl ..> Shared : valida DTO
+Ctrl --> Limite : login y recuperación
+Ctrl --> SPac
 Ctrl --> SCitas
 Ctrl --> SAten
 Ctrl --> SCaja
@@ -55,15 +60,20 @@ Ctrl --> SInv
 Ctrl --> SSeg
 Ctrl --> SRep
 Ctrl --> SReniec
+Ctrl --> Pdf : comprobante y pedido
+SPac --> SReniec : verifica nombres al completar el DNI
+SPac --> SSeg : auditoría de correcciones (RN-22)
 SCitas --> SCaja : adelanto y saldo (RN-12, RN-17)
-SAten --> SInv : descuenta insumos
+SAten --> SInv : descuenta insumos (ajustables por el odontólogo)
 SAten --> SSeg : auditoría (RN-22)
 SCaja --> SSeg : auditoría de anulaciones (RN-19)
-Jobs --> SCitas : vence adelantos, recordatorio 48 h (CU-08)
-Jobs --> SCaja : vence saldos a favor
+Jobs --> SCitas : vence adelantos (RN-04), recordatorio 48 h (CU-08)
+Jobs --> SCaja : vence saldos a favor (RN-17)
 SCitas --> Correo
 SCaja --> Correo
 SSeg --> Correo
+Jobs --> Correo
+SPac --> Prisma
 SCitas --> Prisma
 SAten --> Prisma
 SCaja --> Prisma

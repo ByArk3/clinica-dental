@@ -78,3 +78,20 @@ describe('Registro presencial y Editar datos', () => {
     expect((await recep.patch(`/api/pacientes/${id}`).send({ ...datos, email: 'ana.rios@clinica.local' })).status).toBe(409);
   });
 });
+
+describe('RN-26: vincular la cuenta web a la ficha de la clínica', () => {
+  const base = { dni: '70112233', email: 'lucia.torres@correo.local', password: 'Dientes2027', telefono: '948222333', sexo: 'femenino' };
+  it('si nombres, apellidos o nacimiento no coinciden con la ficha: «Acérquese a la clínica…» y no crea la cuenta', async () => {
+    const r = await request(app).post('/api/auth/registro-paciente').send({ ...base, nombres: 'Lucía', apellidos: 'Torres Vega', fechaNacimiento: '1985-09-29' });
+    expect(r.status).toBe(409);
+    expect(r.body.mensaje).toBe('Acérquese a la clínica para vincular su cuenta');
+    expect(await prisma.usuario.findUnique({ where: { email: base.email } })).toBeNull();
+  });
+  it('si coinciden (sin importar mayúsculas ni tildes) se vincula a la ficha existente, sin duplicar al paciente', async () => {
+    const antes = await prisma.paciente.count();
+    const r = await request(app).post('/api/auth/registro-paciente').send({ ...base, nombres: 'LUCIA', apellidos: 'torres vega', fechaNacimiento: '1985-09-30' });
+    expect(r.status).toBe(201);
+    expect(await prisma.paciente.count()).toBe(antes);
+    expect((await prisma.paciente.findUniqueOrThrow({ where: { dni: '70112233' } })).usuarioId).not.toBeNull();
+  });
+});

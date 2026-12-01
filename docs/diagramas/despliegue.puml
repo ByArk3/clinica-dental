@@ -1,21 +1,22 @@
 @startuml despliegue
 ' 4.2 Diagrama de despliegue — según docker-compose.yml, backend/Dockerfile, frontend/Dockerfile y frontend/nginx.conf
+' Actualizado al 01/12/2026.
 
 node "Dispositivo del usuario\n(PC de recepción / consultorio,\ncelular del paciente)" as Cliente {
   artifact "Navegador web" as Nav
 }
 
-node "Servidor de la clínica (Docker Engine)" as Host {
-  node "Contenedor web\n«nginx:1.27-alpine»" as Web {
+node "Servidor de la clínica (Docker Engine / Docker Desktop)" as Host {
+  node "Contenedor web\n«nginx:1.27-alpine»\n(se compila en «node:22-bookworm-slim»)" as Web {
     artifact "frontend/dist\n(React compilado)" as Dist
     component "Proxy /api/ → api:3000" as Proxy
   }
-  node "Contenedor api\n«node:22-bookworm»" as Api {
-    artifact "backend (Express + Prisma)\npuerto 3000" as Back
-    artifact "docker-entrypoint.sh\n(prisma migrate deploy,\nseed si SEED=true,\nSESSION_SECRET)" as Entry
+  node "Contenedor api\n«node:22-bookworm»\nhealthcheck GET /api/salud" as Api {
+    artifact "backend (Express + Prisma)\npuerto 3000 (solo red interna)" as Back
+    artifact "docker-entrypoint.sh\n(prisma migrate deploy,\nsemilla y datos de demostración si SEED=true,\nSESSION_SECRET)" as Entry
     component "Tareas programadas\n(node-cron)" as Cron
   }
-  node "Contenedor db\n«postgres:16-alpine»" as Db {
+  node "Contenedor db\n«postgres:16-alpine»\nhealthcheck pg_isready" as Db {
     database "clinica_dental" as BD
   }
   storage "Volumen datos-db" as Vol
@@ -25,6 +26,12 @@ cloud "Internet" {
   node "Servidor SMTP\n(p. ej. Gmail)" as SMTP
   node "API Decolecta\n(RENIEC / SUNAT)" as Dec
 }
+
+note bottom of Host
+  Arranque: db (sana) → api (sana) → web.
+  Los tres con restart: unless-stopped.
+  Configuración en el archivo .env (WEB_PORT, SEED, COOKIE_SECURE, SMTP_*, RENIEC_TOKEN).
+end note
 
 Nav --> Proxy : HTTP :8080 (WEB_PORT → 80)
 Proxy --> Back : HTTP :3000 (red interna de Docker)

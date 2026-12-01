@@ -48,6 +48,7 @@ export const MENSAJES = {
   MOTIVO_CORRECCION: 'Indique el motivo de la corrección: cambió un dato de identidad',
   SIN_CAMBIOS: 'No hay cambios para guardar',
   DNI_SOLO_ADMIN: 'Solo el Administrador puede cambiar un DNI ya registrado',
+  CUENTA_NO_COINCIDE: 'Acérquese a la clínica para vincular su cuenta', // RN-26
   DNI_RENIEC_NO_COINCIDE: 'Los nombres de RENIEC para ese DNI no coinciden con los del paciente',
   CITA_NO_EDITABLE: 'Esta cita ya no se puede editar',
   TRATAMIENTO_CON_ADELANTO: 'El tratamiento previsto no se puede cambiar: el adelanto ya se pagó o está en verificación',
