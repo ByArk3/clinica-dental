@@ -95,6 +95,8 @@ describe('CU-11 RegistrarAtencion', () => {
     expect(screen.getByText('Agregue al menos un tratamiento')).toBeInTheDocument();
     expect(screen.getByLabelText('Tratamiento 1')).toHaveClass('is-invalid');
     expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+    // Secuencia 6: al abrir la atención solo se piden historial y tarifario (el catálogo de insumos, solo si se abre «Ver y ajustar insumos»)
+    expect(llamadas.some((l) => l.url.includes('/insumos/para-atencion'))).toBe(false);
   });
 
   it('cita que ya no está disponible → aviso', async () => {

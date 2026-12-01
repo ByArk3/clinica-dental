@@ -460,6 +460,10 @@ Resumen de todo lo agregado en las últimas 24 horas (commits `a7d987b` a `34bbf
   error `DATOS_NO_COINCIDEN`); la comparación reutiliza `mismasPalabras` (sin tildes, mayúsculas ni orden de palabras), la
   misma que compara con RENIEC al completar el DNI. Los diagramas `docs/diagramas/componentes.puml` y `despliegue.puml` se
   actualizaron con el código actual (servicio de pacientes, PDF, límite de solicitudes, tareas programadas, healthchecks).
+- **Secuencia 6 al pie de la letra:** «Registrar atención» ya no pide el catálogo de insumos al abrirse; lo pide solo
+  «Ver y ajustar insumos» (flujo alterno de RN-27). Así, al abrir la atención se hacen exactamente los mensajes 7–10 del
+  diagrama. Lo que debe decir cada diagrama de CU-03 y CU-11 está en
+  [`docs/diagramas/diagramas-cu03-cu11-segun-el-codigo.md`](docs/diagramas/diagramas-cu03-cu11-segun-el-codigo.md).
 
 ### Pendientes
 - No hay pendientes anotados. Descartado por ahora: límite de intentos en el registro web (ver «Riesgos conocidos»).

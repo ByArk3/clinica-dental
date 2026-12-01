@@ -1,8 +1,9 @@
 // Pendiente 32: insumos de la atención. Por defecto, lo que indica el tarifario; el odontólogo puede ajustar
 // cantidades (− / +), quitar o agregar insumos y anotar el motivo. Plegado muestra solo un resumen (pendiente 31).
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { LIMITE_TEXTO, limpiarDecimal, limpiarTextoLibre } from '@clinica/shared';
-import type { InsumoParaAtencion, Tratamiento } from '../api/recursos';
+import { atencionApi, type Tratamiento } from '../api/recursos';
 import { calcularConsumo } from './TablaInsumos';
 
 export type AjusteInsumos = { insumoId: number; cantidad: string }[] | null;
@@ -12,7 +13,6 @@ const redondear = (n: number) => Math.round(n * 100) / 100;
 
 interface Props {
   tratamientos: (Tratamiento | undefined)[];
-  catalogo: InsumoParaAtencion[];
   /** null = lo del tarifario; lista = lo que indicó el odontólogo */
   ajuste: AjusteInsumos;
   onAjuste: (a: AjusteInsumos) => void;
@@ -29,8 +29,11 @@ export function consumoEfectivo(tratamientos: (Tratamiento | undefined)[], ajust
   return ajuste.map((x) => ({ insumoId: x.insumoId, cantidad: Number(x.cantidad) || 0 })).filter((x) => x.cantidad > 0);
 }
 
-export function InsumosAtencion({ tratamientos, catalogo, ajuste, onAjuste, motivo, onMotivo, yaDescontado, error }: Props) {
+export function InsumosAtencion({ tratamientos, ajuste, onAjuste, motivo, onMotivo, yaDescontado, error }: Props) {
   const [abierto, setAbierto] = useState(false);
+  // El catálogo de insumos solo se pide al abrir «Ver y ajustar insumos» (flujo alterno de RN-27): así el flujo normal
+  // hace exactamente los mensajes del Diagrama de Secuencia 6.
+  const catalogo = useQuery({ queryKey: ['insumos-para-atencion'], queryFn: atencionApi.insumos, staleTime: 60_000, enabled: abierto }).data ?? [];
   const base = calcularConsumo(tratamientos);
   const delTarifario = new Map(base.map((f) => [f.insumoId, f.cantidad]));
   const info = new Map<number, { nombre: string; unidad: string; stock: number; minimo: number }>();

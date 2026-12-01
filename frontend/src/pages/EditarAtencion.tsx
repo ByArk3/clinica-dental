@@ -34,7 +34,8 @@ export default function EditarAtencion() {
   const [resultado, setResultado] = useState<ResultadoEdicion | null>(null);
   const [ajuste, setAjuste] = useState<AjusteInsumos>(null);
   const [motivoInsumos, setMotivoInsumos] = useState('');
-  const catalogo = useQuery({ queryKey: ['insumos-para-atencion'], queryFn: atencionApi.insumos, staleTime: 60_000 });
+  // catálogo de insumos: lo pide «Ver y ajustar insumos» al abrirse; aquí solo se lee lo que ya se trajo (sin pedirlo)
+  const catalogo = useQuery({ queryKey: ['insumos-para-atencion'], queryFn: atencionApi.insumos, enabled: false });
 
   useEffect(() => {
     if (!atencion.data) return;
@@ -179,7 +180,7 @@ export default function EditarAtencion() {
         <SeccionAtencion n={4} titulo="Resumen y guardar">
           {!cobrada && (
             <div className="mb-3 pb-3 border-bottom">
-              <InsumosAtencion tratamientos={elegidos} catalogo={catalogo.data ?? []} ajuste={ajuste} onAjuste={setAjuste} motivo={motivoInsumos} onMotivo={setMotivoInsumos} yaDescontado={yaDescontado} error={errores.insumos ?? errores.motivoInsumos} />
+              <InsumosAtencion tratamientos={elegidos} ajuste={ajuste} onAjuste={setAjuste} motivo={motivoInsumos} onMotivo={setMotivoInsumos} yaDescontado={yaDescontado} error={errores.insumos ?? errores.motivoInsumos} />
             </div>
           )}
           <label htmlFor="motivo" className="form-label obligatorio">Motivo de la corrección</label>

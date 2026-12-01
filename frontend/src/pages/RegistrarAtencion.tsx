@@ -41,7 +41,8 @@ export default function RegistrarAtencion() {
   const [porConfirmar, setPorConfirmar] = useState<AtencionDTO | null>(null);
   const [ajuste, setAjuste] = useState<AjusteInsumos>(null);
   const [motivoInsumos, setMotivoInsumos] = useState('');
-  const catalogo = useQuery({ queryKey: ['insumos-para-atencion'], queryFn: atencionApi.insumos, staleTime: 60_000 });
+  // catálogo de insumos: lo pide «Ver y ajustar insumos» al abrirse; aquí solo se lee lo que ya se trajo (sin pedirlo)
+  const catalogo = useQuery({ queryKey: ['insumos-para-atencion'], queryFn: atencionApi.insumos, enabled: false });
 
   const porId = useMemo(() => new Map(tarifario.data?.map((t) => [t.id, t])), [tarifario.data]);
   const elegidos = lineas.map((l) => (l.tratamientoId ? porId.get(l.tratamientoId) : undefined));
@@ -171,7 +172,7 @@ export default function RegistrarAtencion() {
             </SeccionAtencion>
 
             <SeccionAtencion n={4} titulo="Resumen y guardar">
-              <InsumosAtencion tratamientos={elegidos} catalogo={catalogo.data ?? []} ajuste={ajuste} onAjuste={setAjuste} motivo={motivoInsumos} onMotivo={setMotivoInsumos} error={errores.insumos ?? errores.motivoInsumos} />
+              <InsumosAtencion tratamientos={elegidos} ajuste={ajuste} onAjuste={setAjuste} motivo={motivoInsumos} onMotivo={setMotivoInsumos} error={errores.insumos ?? errores.motivoInsumos} />
               <div className="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
                 <span>Total del tarifario: <strong>{solesPE(total)}</strong></span>
               </div>
