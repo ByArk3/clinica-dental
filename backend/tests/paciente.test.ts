@@ -52,14 +52,25 @@ describe('CU-03 Registrar paciente', () => {
     expect(usuario.password).not.toBe('MiClave2026'); // RNF05: guardada con bcrypt
   });
 
-  it('registro web de un paciente ya atendido en la clínica: se vincula a su DNI existente', async () => {
+  it('registro web de un paciente ya atendido en la clínica: se vincula a su DNI existente (RN-26)', async () => {
+    // mismos datos que su ficha, aunque escritos sin tildes ni mayúsculas
     const r = await request(app)
       .post('/api/auth/registro-paciente')
-      .send({ ...nuevo, dni: '70112233', email: 'lucia@correo.local', password: 'MiClave2026' });
+      .send({ ...nuevo, dni: '70112233', nombres: 'lucia', apellidos: 'TORRES  VEGA', fechaNacimiento: '1985-09-30', email: 'lucia@correo.local', password: 'MiClave2026' });
     expect(r.status).toBe(201);
     const lucia = await prisma.paciente.findUniqueOrThrow({ where: { dni: '70112233' } });
     expect(r.body.pacienteId).toBe(lucia.id);
     expect(lucia.nombres).toBe('Lucía'); // no se pisan los datos registrados por la clínica
+  });
+
+  it('RN-26: si los datos no coinciden con la ficha de la clínica, no se vincula → 409', async () => {
+    const r = await request(app)
+      .post('/api/auth/registro-paciente')
+      .send({ ...nuevo, dni: '70112233', email: 'otra@correo.local', password: 'MiClave2026' });
+    expect(r.status).toBe(409);
+    expect(r.body.codigo).toBe('DATOS_NO_COINCIDEN');
+    expect(await prisma.usuario.findUnique({ where: { email: 'otra@correo.local' } })).toBeNull();
+    expect((await prisma.paciente.findUniqueOrThrow({ where: { dni: '70112233' } })).usuarioId).toBeNull();
   });
 
   it('registro web: correo ya usado → 409', async () => {
