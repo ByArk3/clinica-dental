@@ -9,8 +9,10 @@ import { edadDe, fechaPE, hoyLima } from '../formato';
  * CU-11 «Registrar atención» (menú del odontólogo): el único lugar desde donde se atiende. Arriba, los pacientes de hoy
  * que faltan atender (el siguiente destacado); abajo, los ya atendidos hoy, con «Editar atención».
  */
+// i_porAtender — Diagrama de Secuencia 6 y de Colaboración 6: Registrar tratamiento
 export default function PorAtender() {
   const hoy = hoyLima();
+  // [Secuencia 6 · 3] citasDelOdontologo(odontologoId, hoy) → c_citasDelOdontologo
   const citas = useQuery({ queryKey: ['mis-citas-od', hoy], queryFn: () => atencionApi.misCitas(hoy), refetchInterval: 60_000 });
   const pendientes = (citas.data ?? []).filter((c) => c.puedeAtender).sort((a, b) => a.hora.localeCompare(b.hora));
   const atendidas = (citas.data ?? []).filter((c) => c.atencionId).sort((a, b) => a.hora.localeCompare(b.hora));
@@ -39,6 +41,8 @@ export default function PorAtender() {
                 <div className="small text-muted">{c.motivo}</div>
                 {c.paciente.alergias && <div className="small text-danger fw-semibold">⚠ Alergias: {c.paciente.alergias}</div>}
               </div>
+              {/* [Secuencia 6 · 5] clic en «Atender ahora» → i_porAtender */}
+              {/* [Secuencia 6 · 6] abrir(citaId) → i_registrarAtencion */}
               <Link className={`btn btn-sm ${i === 0 ? 'btn-acento' : 'btn-outline-secondary'}`} to={`/atencion/registrar/${c.id}?fecha=${c.fecha}`}>
                 {i === 0 ? 'Atender ahora' : 'Atender'}
               </Link>

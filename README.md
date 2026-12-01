@@ -334,6 +334,7 @@ Al revisar los diagramas de actividades, colaboración y secuencia de **CU-03 Re
 - **Mensaje nuevo** en `MENSAJES` (shared): `DATOS_NO_COINCIDEN` → «Sus nombres, apellidos o fecha de nacimiento no coinciden con los registrados en la clínica. Acérquese a la clínica para vincular su cuenta.»
 - **Pruebas** (`backend/tests/paciente.test.ts`): vinculación con datos coincidentes (aunque se escriban sin tildes) y rechazo cuando no coinciden.
 - **Sin migraciones**: no cambia la base de datos.
+- **Mensajes de los diagramas en el código:** cada control lleva una cabecera `// c_<nombre> — Diagrama de Secuencia N y de Colaboración N: <caso>` (y cada pantalla `// i_<nombre> — …`), y cada línea que corresponde a un mensaje lleva encima el número y el texto exacto del diagrama: `// [Secuencia N · M] <mensaje> → <objeto destino>` (en las pantallas, `{/* [Secuencia N · M] … */}`). Cubre las Secuencias 10 y 11 (CU-03 web y presencial) y la 6 (CU-11, partes 1 y 2). Para encontrarlos: buscar `[Secuencia` en VS Code (Ctrl + Shift + F).
 - **Diagramas**: en el informe se rehicieron los del CU-11 (antes nombraban el menú «Mis citas del día» y métodos que no existen, como `obtenerFicha` o `agregarAtencion`) y se agregaron los del CU-03. Cada control `c_` lleva el nombre del método del servicio: `c_registrarCuentaPaciente`, `c_registrarPaciente`, `c_buscarPorDni`, `c_citasDelOdontologo`, `c_registrarAtencion`, `c_registrarMovimiento`.
 
 ## Cambios recientes (7 y 8 de noviembre de 2026)

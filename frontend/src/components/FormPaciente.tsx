@@ -166,6 +166,8 @@ export function FormPaciente({ conCuenta, sinDni, dniInicial = '', inicial, text
           {error}
         </div>
       )}
+      {/* [Secuencia 11 · retorno] mostrar «¿Registrar a este paciente?» → Recepcionista */}
+      {/* [Secuencia 11 · 8] clic en «Sí» → i_nuevaCita (onSi) */}
       <ConfirmarSiNo abierto={!!porConfirmar} titulo="¿Registrar a este paciente?" ocupado={enviando} onNo={() => setPorConfirmar(null)} onSi={() => porConfirmar && void guardar(porConfirmar)}>
         {porConfirmar && (
           <>

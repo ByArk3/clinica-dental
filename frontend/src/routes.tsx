@@ -66,6 +66,7 @@ export function Rutas() {
         <Route path="/login" element={<Login />} />
         <Route path="/recuperar" element={<Recuperar />} />
         <Route path="/restablecer" element={<Restablecer />} />
+        {/* [Secuencia 10 · 2] abrir → i_registroPaciente */}
         <Route path="/registro" element={<RegistroPaciente />} />
         {/* CU-08 Recordar cita; /citas/confirmar/ se mantiene por los enlaces ya enviados */}
         <Route path="/citas/recordatorio/:token" element={<ConfirmarCita />} />
@@ -76,6 +77,7 @@ export function Rutas() {
           <Route path="/mis-datos" element={<MiPerfil />} />
         </Route>
         <Route element={<Protegida roles={['recepcionista']} />}>
+          {/* [Secuencia 11 · 2] abrir → i_nuevaCita */}
           <Route path="/citas/nueva" element={<NuevaCita />} />
           <Route path="/citas/buscar" element={<BuscarCita />} />
           <Route path="/citas/dia" element={<CitasDelDia />} />
@@ -83,6 +85,7 @@ export function Rutas() {
         </Route>
         <Route element={<Protegida roles={['odontologo']} />}>
           <Route path="/atencion" element={<MisCitasOdontologo />} />
+          {/* [Secuencia 6 · 2] abrir → i_porAtender */}
           <Route path="/atencion/registrar" element={<PorAtender />} />
           <Route path="/atencion/registrar/:citaId" element={<RegistrarAtencion />} />
           <Route path="/atencion/:citaId" element={<RegistrarAtencion />} />

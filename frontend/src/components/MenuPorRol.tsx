@@ -10,6 +10,7 @@ interface Item {
   exacta?: boolean;
 }
 
+// i_principal — menú por rol: Diagramas de Secuencia 11 y 6 y de Colaboración 11 y 6
 const MENU: Record<Rol, Item[]> = {
   paciente: [
     { texto: 'Reservar cita', ruta: '/reservar' },
@@ -17,6 +18,7 @@ const MENU: Record<Rol, Item[]> = {
     { texto: 'Mis datos', ruta: '/mis-datos' },
   ],
   recepcionista: [
+    // [Secuencia 11 · 1] clic en «Nueva cita» → i_principal
     { texto: 'Nueva cita', ruta: '/citas/nueva' },
     { texto: 'Buscar cita', ruta: '/citas/buscar' },
     { texto: 'Agenda', ruta: '/citas/dia' },
@@ -24,6 +26,7 @@ const MENU: Record<Rol, Item[]> = {
   ],
   odontologo: [
     { texto: 'Citas del día', ruta: '/atencion', exacta: true },
+    // [Secuencia 6 · 1] clic en «Registrar atención» → i_principal
     { texto: 'Registrar atención', ruta: '/atencion/registrar' },
     { texto: 'Historial clínico', ruta: '/historial' },
   ],

@@ -15,6 +15,7 @@ import { fechaPE } from '../formato';
  * pestaña «Registrar sin DNI» (paciente nuevo sin DNI a la mano: queda «DNI pendiente»). Si no recuerda su DNI,
  * se lo busca por nombre en «Buscar cita» y desde ahí «Sacar otra cita» vuelve aquí con el paciente cargado.
  */
+// i_nuevaCita — Diagrama de Secuencia 11 y de Colaboración 11: Registrar paciente – presencial
 export default function NuevaCita() {
   const [dni, setDni] = useState('');
   const [paciente, setPaciente] = useState<Paciente | null>(null);
@@ -50,6 +51,7 @@ export default function NuevaCita() {
     }
   }
 
+  // [Secuencia 11 · 3] ingresar DNI y clic en «Buscar» → i_nuevaCita
   async function buscar(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -60,11 +62,14 @@ export default function NuevaCita() {
     const v = dniSchema.safeParse(dni);
     if (!v.success) return setError(v.error.issues[0].message);
     try {
+      // [Secuencia 11 · 4] buscarPorDni(dni) → c_buscarPorDni
       setPaciente(await pacientesApi.porDni(dni));
     } catch (err) {
       // 4.1: DNI no registrado → formulario de paciente nuevo (CU-03)
+      // [Secuencia 11 · retorno] paciente no encontrado → i_nuevaCita
       if (err instanceof ApiError && err.status === 404) {
         setNoEncontrado(true);
+        // [Secuencia 11 · 6] consultarDni(dni) → c_consultarDni
         void consultarReniec(dni);
       }
       else setError(err instanceof ApiError ? err.datos.mensaje : 'No se pudo conectar con el servidor');
@@ -183,9 +188,11 @@ export default function NuevaCita() {
             confirmar
             dniInicial={dni}
             inicial={datosReniec}
+            // [Secuencia 11 · 7] completar datos y clic en «Registrar paciente» → i_nuevaCita
             textoBoton="Registrar paciente"
             onCancelar={() => setNoEncontrado(false)}
             onEnviar={async (datos) => {
+              // [Secuencia 11 · 9] registrarPaciente(datos) → c_registrarPaciente
               setPaciente(await pacientesApi.registrar(datos));
               setNoEncontrado(false);
             }}
