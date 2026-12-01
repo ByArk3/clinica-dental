@@ -63,8 +63,13 @@ export async function registrarPaciente(dto: PacienteDTO) {
   return formatear(await prisma.$transaction((tx) => crearConFicha(tx, dto)));
 }
 
-/** Compara nombres sin tildes, mayúsculas ni espacios de más (RN-26). */
+/** Compara nombres sin tildes, mayúsculas ni espacios de más. */
 const mismoTexto = (a: string, b: string) => normalizar(a).replace(/\s+/g, ' ') === normalizar(b).replace(/\s+/g, ' ');
+
+/** RN-26: los datos de la cuenta web coinciden con la ficha registrada en la clínica. */
+function coincideConFicha(p: { nombres: string; apellidos: string; fechaNacimiento: Date }, dto: RegistroPacienteDTO) {
+  return mismoTexto(p.nombres, dto.nombres) && mismoTexto(p.apellidos, dto.apellidos) && dateAFecha(p.fechaNacimiento) === dto.fechaNacimiento;
+}
 
 /**
  * CU-03 Registro web: el paciente crea su cuenta.
@@ -79,8 +84,7 @@ export async function registrarCuentaPaciente(dto: RegistroPacienteDTO) {
   const existente = await prisma.paciente.findUnique({ where: { dni: dto.dni } });
   if (existente?.usuarioId) throw new ErrorNegocio(409, 'DNI_DUPLICADO', MENSAJES.DNI_DUPLICADO);
   // RN-26: para vincular la cuenta a una ficha de la clínica, los datos deben coincidir
-  if (existente && !(mismoTexto(existente.nombres, dto.nombres) && mismoTexto(existente.apellidos, dto.apellidos)
-    && dateAFecha(existente.fechaNacimiento) === dto.fechaNacimiento)) {
+  if (existente && !coincideConFicha(existente, dto)) {
     throw new ErrorNegocio(409, 'DATOS_NO_COINCIDEN', MENSAJES.DATOS_NO_COINCIDEN);
   }
 
