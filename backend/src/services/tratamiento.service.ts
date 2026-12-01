@@ -25,7 +25,9 @@ const formatear = (t: TratamientoCompleto) => ({
 const noEncontrado = () => new ErrorNegocio(404, 'TRATAMIENTO_NO_ENCONTRADO', MENSAJES.TRATAMIENTO_NO_ENCONTRADO);
 
 /** CU-15 Listar tarifario (búsqueda y filtro por estado). */
+// c_listarTratamientos — Diagrama de Secuencia 6 y de Colaboración 6: Registrar tratamiento
 export async function listar(filtro: { q?: string; activo?: boolean }) {
+  // [Secuencia 6 · 10] findMany(activo) → e_tratamiento
   const lista = await prisma.tratamiento.findMany({
     where: {
       ...(filtro.activo !== undefined ? { activo: filtro.activo } : {}),

@@ -19,6 +19,7 @@ let siguienteClave = 1;
 const nuevaLinea = (): Linea => ({ clave: siguienteClave++, tratamientoId: '' });
 
 /** CU-11 (i_atencion): diagnóstico, pieza dental, tratamientos del tarifario y observaciones. */
+// i_registrarAtencion — Diagrama de Secuencia 6 y de Colaboración 6: Registrar tratamiento
 export default function RegistrarAtencion() {
   const { citaId } = useParams();
   const [params] = useSearchParams();
@@ -27,7 +28,9 @@ export default function RegistrarAtencion() {
 
   const citas = useQuery({ queryKey: ['mis-citas-od', fecha], queryFn: () => atencionApi.misCitas(fecha) });
   const cita = citas.data?.find((c) => c.id === Number(citaId));
+  // [Secuencia 6 · 7] historial(pacienteId) → c_historial
   const historial = useQuery({ queryKey: ['historial', cita?.paciente.id], queryFn: () => historialApi.ver(cita!.paciente.id), enabled: !!cita });
+  // [Secuencia 6 · 9] listar(activo) → c_listarTratamientos
   const tarifario = useQuery({ queryKey: ['tarifario-activo'], queryFn: () => tarifarioApi.listar({ activo: '1' }) });
 
   const [diagnostico, setDiagnostico] = useState('');
@@ -47,6 +50,7 @@ export default function RegistrarAtencion() {
   const total = elegidos.reduce((s, t) => s + Number(t?.precio ?? 0), 0);
 
   const guardar = useMutation({
+    // [Secuencia 6 · 14] registrarAtencion(citaId, datos) → c_registrarAtencion
     mutationFn: (d: Parameters<typeof atencionApi.registrar>[1]) => atencionApi.registrar(Number(citaId), d),
     onSuccess: (r) => {
       setPorConfirmar(null);
@@ -61,6 +65,7 @@ export default function RegistrarAtencion() {
 
   const actualizar = (clave: number, cambio: Partial<Linea>) => setLineas((ls) => ls.map((l) => (l.clave === clave ? { ...l, ...cambio } : l)));
 
+  // [Secuencia 6 · 12] clic en «Guardar atención» → i_registrarAtencion
   function enviar(e: FormEvent) {
     e.preventDefault();
     const datos = {
@@ -87,6 +92,7 @@ export default function RegistrarAtencion() {
   if (resultado) {
     return (
       <div className="tarjeta">
+        {/* [Secuencia 6 · retorno] mostrar «Atención registrada» → Odontólogo */}
         <h1 className="h5">Atención registrada</h1>
         <p>
           {cita.paciente.nombres} {cita.paciente.apellidos} — total del tarifario <strong>{solesPE(resultado.total)}</strong>. La cita pasó a «Atendida» y queda lista para cobrar en caja.
@@ -119,6 +125,7 @@ export default function RegistrarAtencion() {
       <div className="row g-3">
         <div className="col-lg-8">
           <form onSubmit={enviar} noValidate>
+            {/* [Secuencia 6 · 11] ingresar diagnóstico, tratamientos y observaciones → i_registrarAtencion */}
             <SeccionAtencion n={1} titulo="Diagnóstico" obligatorio>
               <label htmlFor="diagnostico" className="visually-hidden">Diagnóstico</label>
               <textarea id="diagnostico" rows={2} className={`form-control ${errores.diagnostico ? 'is-invalid' : ''}`} value={diagnostico} maxLength={LIMITE_TEXTO.diagnostico} onChange={(e) => setDiagnostico(limpiarTextoLibre(e.target.value, LIMITE_TEXTO.diagnostico))} />
@@ -171,6 +178,8 @@ export default function RegistrarAtencion() {
               {guardar.isError && <div className="alert alert-danger mt-3" role="alert">{mensajeError(guardar.error)}</div>}
               <BotonAccion type="submit" className="btn btn-acento w-100 mt-3" mutacion={guardar}>Guardar atención</BotonAccion>
             </SeccionAtencion>
+            {/* [Secuencia 6 · retorno] mostrar «¿Guardar la atención?» → Odontólogo */}
+            {/* [Secuencia 6 · 13] clic en «Sí» → i_registrarAtencion (onSi) */}
             <ConfirmarSiNo abierto={!!porConfirmar} titulo="¿Guardar la atención?" ocupado={guardar.isPending} onNo={() => setPorConfirmar(null)} onSi={() => porConfirmar && guardar.mutate(porConfirmar)}>
               {porConfirmar && (
                 <>

@@ -322,6 +322,21 @@ apellidos, nacimiento y sexo piden **motivo** y quedan en la auditoría con el a
 lo cambia el Administrador (con motivo). En la cita se edita el motivo y, si el adelanto aún no se pagó, el tratamiento
 previsto (el adelanto se recalcula); fecha, hora y odontólogo siguen por «Reprogramar».
 
+## Cambios del 30 de noviembre de 2026: código alineado con los diagramas (CU-03 y CU-11)
+
+Al revisar los diagramas de actividades, colaboración y secuencia de **CU-03 Registrar paciente** y **CU-11 Registrar tratamiento** contra el código, se encontraron dos diferencias en el código y se corrigieron para que coincida con el informe.
+
+| Qué | Antes | Ahora | Por qué sucedió |
+|---|---|---|---|
+| **RN-26: vincular la cuenta web a una ficha existente** | `registrarCuentaPaciente` vinculaba la cuenta a un paciente ya registrado en la clínica **solo por el DNI**. | Nueva función `coincideConFicha()` (`backend/src/services/paciente.service.ts`): nombres, apellidos y fecha de nacimiento deben coincidir con la ficha (sin importar tildes, mayúsculas, espacios de más ni el orden de las palabras). Si no coinciden: **409 `DATOS_NO_COINCIDEN`** y no se crea la cuenta. | La regla RN-26 se escribió en el informe, pero al implementar el registro web solo se programó la búsqueda por DNI. Así, alguien que conociera el DNI de otra persona podía quedarse con su ficha. |
+| **Mensaje «Required» en inglés** | En «Crear cuenta», al enviar el formulario vacío, varios campos decían «Required». | `z.setErrorMap` en `shared/src/index.ts`: un campo obligatorio vacío dice **«Campo obligatorio»**. | Zod responde en inglés cuando un campo llega sin valor (`undefined`) y no tiene mensaje propio; solo se habían puesto mensajes para formatos inválidos. |
+
+- **Mensaje nuevo** en `MENSAJES` (shared): `DATOS_NO_COINCIDEN` → «Sus nombres, apellidos o fecha de nacimiento no coinciden con los registrados en la clínica. Acérquese a la clínica para vincular su cuenta.»
+- **Pruebas** (`backend/tests/paciente.test.ts`): vinculación con datos coincidentes (aunque se escriban sin tildes) y rechazo cuando no coinciden.
+- **Sin migraciones**: no cambia la base de datos.
+- **Mensajes de los diagramas en el código:** cada control lleva una cabecera `// c_<nombre> — Diagrama de Secuencia N y de Colaboración N: <caso>` (y cada pantalla `// i_<nombre> — …`), y cada línea que corresponde a un mensaje lleva encima el número y el texto exacto del diagrama: `// [Secuencia N · M] <mensaje> → <objeto destino>` (en las pantallas, `{/* [Secuencia N · M] … */}`). Cubre las Secuencias 10 y 11 (CU-03 web y presencial) y la 6 (CU-11, partes 1 y 2). Para encontrarlos: buscar `[Secuencia` en VS Code (Ctrl + Shift + F).
+- **Diagramas**: en el informe se rehicieron los del CU-11 (antes nombraban el menú «Mis citas del día» y métodos que no existen, como `obtenerFicha` o `agregarAtencion`) y se agregaron los del CU-03. Cada control `c_` lleva el nombre del método del servicio: `c_registrarCuentaPaciente`, `c_registrarPaciente`, `c_buscarPorDni`, `c_citasDelOdontologo`, `c_registrarAtencion`, `c_registrarMovimiento`.
+
 ## Cambios recientes (7 y 8 de noviembre de 2026)
 
 Resumen de todo lo agregado en las últimas 24 horas (commits `a7d987b` a `34bbf38`), para quien continúe el código o el informe.
@@ -441,11 +456,10 @@ Resumen de todo lo agregado en las últimas 24 horas (commits `a7d987b` a `34bbf
   09:00–12:30, Dra. Díaz y Dra. Benites 14:00–15:30; 28 citas, 30 pacientes distintos, algunos por la web y otros con «DNI
   pendiente»). Funciona si la demo se carga antes o ese mismo día. Los insumos con stock bajo son de poco uso, para que ese día
   no falten guantes, resina ni anestesia.
-- **RN-26 (01/12, para que el código cuadre con los diagramas de CU-03 web):** al crear la cuenta web con un DNI que ya tiene
-  ficha en la clínica, `coincideConFicha` exige que nombres, apellidos y fecha de nacimiento coincidan (sin distinguir
-  mayúsculas, tildes ni orden de palabras); si no, «Acérquese a la clínica para vincular su cuenta» y no se crea la cuenta.
-  Los diagramas `docs/diagramas/componentes.puml` y `despliegue.puml` se actualizaron con el código actual (servicio de
-  pacientes, PDF, límite de solicitudes, tareas programadas, healthchecks).
+- **RN-26 y diagramas (01/12):** RN-26 está documentada en «Cambios del 30 de noviembre de 2026» (`coincideConFicha`,
+  error `DATOS_NO_COINCIDEN`); la comparación reutiliza `mismasPalabras` (sin tildes, mayúsculas ni orden de palabras), la
+  misma que compara con RENIEC al completar el DNI. Los diagramas `docs/diagramas/componentes.puml` y `despliegue.puml` se
+  actualizaron con el código actual (servicio de pacientes, PDF, límite de solicitudes, tareas programadas, healthchecks).
 
 ### Pendientes
 - No hay pendientes anotados. Descartado por ahora: límite de intentos en el registro web (ver «Riesgos conocidos»).

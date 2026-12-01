@@ -4,6 +4,7 @@ import { useAuth } from '../auth';
 import { FormPaciente } from '../components/FormPaciente';
 
 /** CU-03 (web): el paciente crea su cuenta y pasa directo a reservar. */
+// i_registroPaciente — Diagrama de Secuencia 10 y de Colaboración 10: Registrar paciente – web
 export default function RegistroPaciente() {
   const { setUsuario } = useAuth();
   const navegar = useNavigate();
@@ -16,7 +17,10 @@ export default function RegistroPaciente() {
           conCuenta
           textoBoton="Crear cuenta"
           onEnviar={async (datos) => {
+            // [Secuencia 10 · 3] ingresar datos y clic en «Crear cuenta» → i_registroPaciente
+            // [Secuencia 10 · 4] registrarCuentaPaciente(datos) → c_registrarCuentaPaciente
             setUsuario(await authApi.registroPaciente(datos));
+            // [Secuencia 10 · 13] abrir → i_reservaWeb
             navegar('/reservar');
           }}
         />

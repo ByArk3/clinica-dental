@@ -10,6 +10,7 @@ import { PanelPagoAdelanto } from '../components/PanelPagoAdelanto';
 import { fechaPE, horasPara, mensajeError, solesPE } from '../formato';
 
 /** CU-06 canal web (i_cita): el paciente reserva desde su celular (RNF02). */
+// i_reservaWeb — Diagrama de Secuencia 10 y de Colaboración 10: Registrar paciente – web (muestra «Reservar cita»)
 export function ReservaWeb() {
   return (
     <>

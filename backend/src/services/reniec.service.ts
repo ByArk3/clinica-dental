@@ -37,6 +37,7 @@ function leerRespuesta(json: unknown): { nombres: string; apellidos: string } | 
   return { nombres: nombrePropio(nombres), apellidos: nombrePropio(apellidos) };
 }
 
+// c_consultarDni — Diagrama de Secuencia 11 y de Colaboración 11: Registrar paciente – presencial
 export async function consultarDni(dni: string): Promise<ResultadoReniec> {
   const token = process.env.RENIEC_TOKEN;
   if (!token) return { encontrado: false, motivo: 'no_configurado' };

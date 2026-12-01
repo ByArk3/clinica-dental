@@ -7,6 +7,7 @@ import { CampoPassword } from '../components/CampoPassword';
 import { rutaInicio } from '../routes';
 
 /** CU-01 Iniciar sesión */
+// i_login — Diagrama de Secuencia 10 y de Colaboración 10: Registrar paciente – web
 export default function Login() {
   const { usuario, setUsuario } = useAuth();
   const [email, setEmail] = useState('');
@@ -46,6 +47,7 @@ export default function Login() {
         <button className="btn btn-acento w-100" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</button>
         <div className="d-flex justify-content-between mt-3 small">
           <Link to="/recuperar">¿Olvidó su contraseña?</Link>
+          {/* [Secuencia 10 · 1] clic en «Soy paciente: crear cuenta» → i_login */}
           <Link to="/registro">Soy paciente: crear cuenta</Link>
         </div>
       </form>

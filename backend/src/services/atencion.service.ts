@@ -10,7 +10,9 @@ import { registrar as registrarAuditoria } from './auditoria.service.js';
 const noDisponible = () => new ErrorNegocio(409, 'CITA_NO_ATENCION', MENSAJES.CITA_NO_ATENCION);
 
 /** CU-11 paso 1: «Mis citas del día» del odontólogo en sesión (confirmadas por atender y ya atendidas). */
+// c_citasDelOdontologo — Diagrama de Secuencia 6 y de Colaboración 6: Registrar tratamiento
 export async function citasDelOdontologo(odontologoId: number, fecha: string) {
+  // [Secuencia 6 · 4] findMany(odontólogo, hoy) → e_cita
   const citas = await prisma.cita.findMany({
     where: { odontologoId, fecha: fechaADate(fecha), estado: { in: ['confirmada', 'atendida', 'pagada'] } },
     orderBy: { hora: 'asc' },
@@ -45,8 +47,10 @@ export async function citasDelOdontologo(odontologoId: number, fecha: string) {
  * cita → «Atendida», y por cada insumo de cada tratamiento una salida de stock (CU-12, RN-09).
  * Si algo falla, no queda nada a medias.
  */
+// c_registrarAtencion — Diagrama de Secuencia 6 y de Colaboración 6: Registrar tratamiento
 export async function registrarAtencion(citaId: number, usuario: UsuarioSesion, dto: AtencionDTO) {
   return prisma.$transaction(async (tx) => {
+    // [Secuencia 6 · 15] findUnique(citaId) → e_cita
     await tx.$queryRaw`SELECT id FROM citas WHERE id = ${citaId} FOR UPDATE`;
     const cita = await tx.cita.findUnique({ where: { id: citaId }, include: { paciente: { include: { ficha: true } } } });
     // RN-06: solo el odontólogo de la cita; la cita debe estar confirmada y no ser de un día futuro
@@ -57,10 +61,12 @@ export async function registrarAtencion(citaId: number, usuario: UsuarioSesion, 
 
     // RN-08: solo tratamientos activos del tarifario
     const ids = [...new Set(dto.tratamientos.map((t) => t.tratamientoId))];
+    // [Secuencia 6 · 16] findMany(ids) → e_tratamiento
     const tarifario = await tx.tratamiento.findMany({ where: { id: { in: ids }, activo: true }, include: { insumos: true } });
     if (tarifario.length !== ids.length) throw new ErrorNegocio(422, 'TRATAMIENTO_NO_TARIFARIO', MENSAJES.TRATAMIENTO_NO_TARIFARIO);
     const porId = new Map(tarifario.map((t) => [t.id, t]));
 
+    // [Secuencia 6 · 17] create(atencion) → e_atencion
     const atencion = await tx.atencion.create({
       data: {
         citaId,
@@ -77,15 +83,18 @@ export async function registrarAtencion(citaId: number, usuario: UsuarioSesion, 
         },
       },
     });
+    // [Secuencia 6 · 18] update(«atendida») → e_cita
     await tx.cita.update({ where: { id: citaId }, data: { estado: 'atendida' } });
 
     // 5.1: varios tratamientos → se descuentan los insumos de cada uno (sumados por insumo).
     // Pendiente 32: si el odontólogo ajustó los insumos, se descuenta lo que indicó.
+    // [Secuencia 6 · 19] consumoDelTarifario(tratamientos)
     const consumo = dto.insumos ? await consumoAjustado(tx, dto.insumos) : consumoDelTarifario(dto.tratamientos.map((t) => porId.get(t.tratamientoId)!));
     const motivo = `Atención de la cita #${citaId}${dto.insumos ? ` — insumos ajustados por el odontólogo${dto.motivoInsumos ? `: ${dto.motivoInsumos}` : ''}` : ''}`;
     const movimientos: ResultadoMovimiento[] = [];
     for (const [insumoId, cantidad] of [...consumo].sort((a, b) => a[0] - b[0])) {
       movimientos.push(
+        // [Secuencia 6 · 20] registrarMovimiento(insumo, cantidad) → c_registrarMovimiento
         await registrarMovimiento(tx, {
           insumoId,
           tipo: 'salida_tratamiento',

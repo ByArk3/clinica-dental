@@ -40,7 +40,9 @@ export async function buscarPacientes(q: string) {
 }
 
 /** Ficha y atenciones del paciente, de la más reciente a la más antigua. */
+// c_historial — Diagrama de Secuencia 6 y de Colaboración 6: Registrar tratamiento
 export async function historial(pacienteId: number) {
+  // [Secuencia 6 · 8] findUnique(pacienteId) → e_paciente
   const paciente = await prisma.paciente.findUnique({
     where: { id: pacienteId },
     include: {

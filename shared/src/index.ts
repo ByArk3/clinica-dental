@@ -1,6 +1,9 @@
 // Tipos y esquemas compartidos entre backend y frontend (mismas reglas en formulario y API).
 import { z } from 'zod';
 
+// Campo obligatorio que llega vacío: mensaje en español (sin esto Zod responde «Required»)
+z.setErrorMap((issue, ctx) => (issue.code === 'invalid_type' && issue.received === 'undefined' ? { message: 'Campo obligatorio' } : { message: ctx.defaultError }));
+
 export const ROLES = ['paciente', 'recepcionista', 'odontologo', 'administrador'] as const;
 export type Rol = (typeof ROLES)[number];
 
@@ -44,11 +47,11 @@ export const MENSAJES = {
   FECHA_MUY_LEJANA: 'Solo se puede reservar hasta un año adelante',
   PACIENTE_NO_ENCONTRADO: 'Paciente no encontrado',
   DNI_DUPLICADO: 'Ya existe un paciente registrado con ese DNI',
+  DATOS_NO_COINCIDEN: 'Sus nombres, apellidos o fecha de nacimiento no coinciden con los registrados en la clínica. Acérquese a la clínica para vincular su cuenta.',
   // Paciente sin DNI y correcciones (CU-58)
   MOTIVO_CORRECCION: 'Indique el motivo de la corrección: cambió un dato de identidad',
   SIN_CAMBIOS: 'No hay cambios para guardar',
   DNI_SOLO_ADMIN: 'Solo el Administrador puede cambiar un DNI ya registrado',
-  CUENTA_NO_COINCIDE: 'Acérquese a la clínica para vincular su cuenta', // RN-26
   DNI_RENIEC_NO_COINCIDE: 'Los nombres de RENIEC para ese DNI no coinciden con los del paciente',
   CITA_NO_EDITABLE: 'Esta cita ya no se puede editar',
   TRATAMIENTO_CON_ADELANTO: 'El tratamiento previsto no se puede cambiar: el adelanto ya se pagó o está en verificación',
