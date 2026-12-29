@@ -3,6 +3,8 @@
 Proyecto del curso **Ingeniería del Software (RUP/UML)** — UPAO, Grupo 1.
 Stack: **Node.js + Express + Prisma + PostgreSQL** (backend) · **React + Vite + TanStack Query + Bootstrap** (frontend) · **TypeScript** y esquemas **Zod** compartidos (`shared/`).
 
+📄 **Informe final, exposición y diagramas (draw.io):** [`docs/informe/`](docs/informe/).
+
 ## Estructura
 
 ```
